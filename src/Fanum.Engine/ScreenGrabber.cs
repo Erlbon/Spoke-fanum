@@ -37,6 +37,10 @@ namespace Fanum.Engine
         /// 1533A (RodaPE): save here at once, with no Save As box (WinPE has none). Empty = ask with the box.
         /// </summary>
         public string SaveFolder { get; set; } = "";
+        /// <summary>
+        /// Compress the clipboard PNG with perceptual palette quantization (default true); false keeps lossless PNG.
+        /// </summary>
+        public bool CompressClipboard { get; set; } = true;
     }
 
     /// <summary>Roda addition (7 Dec 2026, 1979A, 2135A): a grab for "Send to AI": the picture, never copied or saved
@@ -68,6 +72,8 @@ namespace Fanum.Engine
         public Action Save { get; set; }
         /// <summary>Reads the text in this grab and copies it (the text extractor); null where Windows has no reader.</summary>
         public Action CopyText { get; set; }
+        /// <summary>Copies the uncompressed (lossless PNG) grab to the clipboard.</summary>
+        public Action CopyUncompressed { get; set; }
         /// <summary>Call once when the grab leaves the panel: frees the grabber's copy of the picture.</summary>
         public Action Release { get; set; }
     }
@@ -182,7 +188,7 @@ namespace Fanum.Engine
                 bool copied = false;
                 if (GrabLogic.Copies(o.After))
                 {
-                    copied = CopyToClipboard(image);
+                    copied = CopyToClipboard(image, o.CompressClipboard);
                     if (!copied) Note("Could not copy: the clipboard is busy", noteAt);
                 }
 
@@ -235,16 +241,16 @@ namespace Fanum.Engine
             await Task.Delay(150);
         }
 
-        // Clipboard: a bitmap for every program plus a "PNG" copy for those that keep the full quality; the clipboard
-        // is often held for a moment by another program, so it is tried ten times over a second.
-        private bool CopyToClipboard(Bitmap image)
+        // Clipboard: a bitmap for legacy programs plus a compressed "PNG" stream for browsers, chat and AI tools; the
+        // clipboard is often held for a moment by another program, so it is tried ten times over a second.
+        private bool CopyToClipboard(Bitmap image, bool compress)
         {
             try
             {
                 var data = new System.Windows.Forms.DataObject();
                 data.SetData(System.Windows.Forms.DataFormats.Bitmap, true, image);
-                var png = new MemoryStream();
-                image.Save(png, ImageFormat.Png);
+                byte[] pngBytes = PngCodec.EncodeOrFallback(image, lossy: compress, _log);
+                using var png = new MemoryStream(pngBytes, writable: false);
                 data.SetData("PNG", false, png);
                 System.Windows.Forms.Clipboard.SetDataObject(data, true, 10, 100);
                 return true;
@@ -264,7 +270,7 @@ namespace Fanum.Engine
                 // 1533A: RodaPE saves straight into its folder (the stick), named by date, time and window (924)
                 Directory.CreateDirectory(o.SaveFolder);
                 string direct = GrabLogic.FreePath(o.SaveFolder, GrabLogic.FileName(DateTime.Now, name, format), File.Exists);
-                if (format == "png") image.Save(direct, ImageFormat.Png);
+                if (format == "png") PngCodec.SavePng(image, direct, lossy: false, _log);
                 else SaveJpeg(image, direct);
                 _rememberFolder(o.SaveFolder);
                 return direct;
@@ -285,7 +291,7 @@ namespace Fanum.Engine
             string path = dlg.FileName;
             string ext = Path.GetExtension(path).ToLowerInvariant();
             bool png = ext == ".png" || (ext != ".jpg" && ext != ".jpeg" && dlg.FilterIndex == 2);
-            if (png) image.Save(path, ImageFormat.Png);
+            if (png) PngCodec.SavePng(image, path, lossy: false, _log);
             else SaveJpeg(image, path);
 
             _rememberFolder(Path.GetDirectoryName(path));
@@ -354,6 +360,12 @@ namespace Fanum.Engine
                     {
                         if (released) return;
                         ReadText?.Invoke(kept);
+                    },
+                    CopyUncompressed = () =>
+                    {
+                        if (released) return;
+                        bool ok = CopyToClipboard(kept, compress: false);
+                        Note(ok ? "Copied uncompressed" : "Could not copy: the clipboard is busy", null);
                     },
                     Release = () => { if (released) return; released = true; kept.Dispose(); }
                 };
