@@ -33,10 +33,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Sdcb.SimdCodecs.Png (MIT)
+## Sdcb.SimdCodecs.Png & Sdcb.SimdCodecs.Webp (MIT)
 
-Source: https://github.com/sdcb/SimdCodecs (NuGet package `Sdcb.SimdCodecs.Png`).
-In Spoke-Fanum: `src/Fanum.Engine/PngCodec.cs` (compressed PNG encoding for clipboard grabs and PNG saves).
+Source: https://github.com/sdcb/SimdCodecs (NuGet packages `Sdcb.SimdCodecs.Png` and `Sdcb.SimdCodecs.Webp`).
+In Spoke-Fanum: `src/Fanum.Engine/PngCodec.cs` (compressed PNG encoding for clipboard grabs and PNG saves) and
+`src/Fanum.Engine/WebpCodec.cs` (WebP encoding for Save As).
 
 ```
 MIT License
