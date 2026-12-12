@@ -28,7 +28,7 @@ namespace Fanum.Engine
         public AfterGrab After { get; set; } = AfterGrab.SaveAndCopy;
         public int DelaySeconds { get; set; }
         public bool IncludePointer { get; set; }
-        /// <summary>"jpg" or "png": the type the Save As box starts with.</summary>
+        /// <summary>"jpg", "png" or "webp": the type the Save As box starts with.</summary>
         public string Format { get; set; } = "jpg";
         public string LastFolder { get; set; } = "";
         /// <summary>Where the first Save As opens when no folder has been used yet (RodaPE: the Ianitor stick).</summary>
@@ -70,6 +70,8 @@ namespace Fanum.Engine
         public Point Mouse { get; set; }
         /// <summary>Opens the Save As box (923) for this grab.</summary>
         public Action Save { get; set; }
+        /// <summary>Opens the Save As box pre-selected to the given format ("jpg", "png" or "webp").</summary>
+        public Action<string> SaveAs { get; set; }
         /// <summary>Reads the text in this grab and copies it (the text extractor); null where Windows has no reader.</summary>
         public Action CopyText { get; set; }
         /// <summary>Copies the uncompressed (lossless PNG) grab to the clipboard.</summary>
@@ -262,16 +264,15 @@ namespace Fanum.Engine
             }
         }
 
-        private string AskAndSave(Bitmap image, string name, GrabOptions o)
+        private string AskAndSave(Bitmap image, string name, GrabOptions o, string formatOverride = null)
         {
-            string format = GrabLogic.FormatFromSetting(o.Format);
+            string format = GrabLogic.FormatFromSetting(formatOverride ?? o.Format);
             if (!string.IsNullOrWhiteSpace(o.SaveFolder))
             {
                 // 1533A: RodaPE saves straight into its folder (the stick), named by date, time and window (924)
                 Directory.CreateDirectory(o.SaveFolder);
                 string direct = GrabLogic.FreePath(o.SaveFolder, GrabLogic.FileName(DateTime.Now, name, format), File.Exists);
-                if (format == "png") PngCodec.SavePng(image, direct, lossy: false, _log);
-                else SaveJpeg(image, direct);
+                SaveInFormat(image, direct, format);
                 _rememberFolder(o.SaveFolder);
                 return direct;
             }
@@ -279,8 +280,8 @@ namespace Fanum.Engine
             var dlg = new Microsoft.Win32.SaveFileDialog
             {
                 Title = "Save the screen grab",
-                Filter = "JPEG picture (*.jpg)|*.jpg|PNG picture (*.png)|*.png",
-                FilterIndex = format == "png" ? 2 : 1,
+                Filter = "JPEG picture (*.jpg)|*.jpg|PNG picture (*.png)|*.png|WebP picture (*.webp)|*.webp",
+                FilterIndex = format == "png" ? 2 : format == "webp" ? 3 : 1,
                 FileName = GrabLogic.FileName(DateTime.Now, name, format),
                 InitialDirectory = GrabLogic.StartFolder(o.LastFolder, o.FirstFolder, pictures, Directory.Exists),
                 AddExtension = true,
@@ -289,13 +290,27 @@ namespace Fanum.Engine
             if (dlg.ShowDialog() != true) return null;
 
             string path = dlg.FileName;
-            string ext = Path.GetExtension(path).ToLowerInvariant();
-            bool png = ext == ".png" || (ext != ".jpg" && ext != ".jpeg" && dlg.FilterIndex == 2);
-            if (png) PngCodec.SavePng(image, path, lossy: false, _log);
-            else SaveJpeg(image, path);
+            string chosen = FormatForSavePath(path, dlg.FilterIndex);
+            SaveInFormat(image, path, chosen);
 
             _rememberFolder(Path.GetDirectoryName(path));
             return path;
+        }
+
+        private static string FormatForSavePath(string path, int filterIndex)
+        {
+            string ext = Path.GetExtension(path).ToLowerInvariant();
+            if (ext == ".png") return "png";
+            if (ext == ".webp") return "webp";
+            if (ext == ".jpg" || ext == ".jpeg") return "jpg";
+            return filterIndex == 2 ? "png" : filterIndex == 3 ? "webp" : "jpg";
+        }
+
+        private void SaveInFormat(Bitmap image, string path, string format)
+        {
+            if (format == "png") PngCodec.SavePng(image, path, lossy: false, _log);
+            else if (format == "webp") WebpCodec.SaveWebp(image, path);
+            else SaveJpeg(image, path);
         }
 
         private static void SaveJpeg(Bitmap image, string path)
@@ -354,6 +369,12 @@ namespace Fanum.Engine
                     {
                         if (released) return;
                         string saved = AskAndSave(kept, name, o);
+                        if (saved != null) Note($"Saved: {Path.GetFileName(saved)}", null);
+                    },
+                    SaveAs = fmt =>
+                    {
+                        if (released) return;
+                        string saved = AskAndSave(kept, name, o, fmt);
                         if (saved != null) Note($"Saved: {Path.GetFileName(saved)}", null);
                     },
                     CopyText = ReadText == null ? null : () =>

@@ -68,9 +68,14 @@ namespace Fanum.Engine
         /// <summary>A stored delay turned into one the grabber offers; anything else is no delay.</summary>
         public static int DelayFromSetting(int seconds) => Delays.Contains(seconds) ? seconds : 0;
 
-        /// <summary>"png" or "jpg"; anything else is JPG, the default (924).</summary>
-        public static string FormatFromSetting(string format) =>
-            string.Equals(format?.Trim(), "png", StringComparison.OrdinalIgnoreCase) ? "png" : "jpg";
+        /// <summary>"png", "webp" or "jpg"; anything else is JPG, the default (924).</summary>
+        public static string FormatFromSetting(string format)
+        {
+            string f = format?.Trim();
+            if (string.Equals(f, "png", StringComparison.OrdinalIgnoreCase)) return "png";
+            if (string.Equals(f, "webp", StringComparison.OrdinalIgnoreCase)) return "webp";
+            return "jpg";
+        }
 
         /// <summary>
         /// The file name the Save As box suggests (924): "2026-12-04 141503 - Name.jpg". With no usable name, only the

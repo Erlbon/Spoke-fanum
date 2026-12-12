@@ -21,6 +21,7 @@ namespace Fanum.Tests
             Assert.Equal("2026-12-04 141503 - Notepad.jpg", GrabLogic.FileName(When, "Notepad", null));
             Assert.Equal("2026-12-04 141503 - Notepad.jpg", GrabLogic.FileName(When, "Notepad", "jpg"));
             Assert.Equal("2026-12-04 141503 - Notepad.png", GrabLogic.FileName(When, "Notepad", "PNG"));
+            Assert.Equal("2026-12-04 141503 - Notepad.webp", GrabLogic.FileName(When, "Notepad", "WebP"));
             Assert.Equal("2026-12-04 141503 - Notepad.jpg", GrabLogic.FileName(When, "Notepad", "bmp"));
         }
 
