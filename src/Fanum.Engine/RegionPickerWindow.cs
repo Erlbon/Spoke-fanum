@@ -37,6 +37,7 @@ namespace Fanum.Engine
         private readonly TextBlock _hint = new TextBlock();
 
         private bool _dragging;
+        private bool _closing;   // set by the first close; a second one (12 Dec 2026) threw and took Roda with it
         private DPoint _start, _end;
         private WindowInfo _hover;
 
@@ -118,7 +119,17 @@ namespace Fanum.Engine
             MouseLeftButtonUp += OnUp;
             MouseRightButtonUp += (s, e) => Cancel();
             KeyDown += OnKey;
-            Deactivated += (s, e) => { if (IsVisible && Picked == null) Cancel(); };
+            // Closing the picker hands the keyboard back, so Deactivated also comes in the middle of its own close
+            // (Esc, 12 Dec 2026): WPF throws on a Close during a close. Every close goes through CloseOnce.
+            Deactivated += (s, e) => { if (!_closing && IsVisible && Picked == null) Cancel(); };
+            Closing += (s, e) => _closing = true;
+        }
+
+        private void CloseOnce()
+        {
+            if (_closing) return;
+            _closing = true;
+            Close();
         }
 
         private void OnSourceInitialized(object sender, EventArgs e)
@@ -137,7 +148,7 @@ namespace Fanum.Engine
             else if (e.Key == Key.Enter)
             {
                 Picked = GrabLogic.ScreenAt(_snap.Screens, MouseNow());
-                Close();
+                CloseOnce();
             }
         }
 
@@ -145,7 +156,7 @@ namespace Fanum.Engine
         {
             Picked = null;
             _dragging = false;
-            if (IsVisible) Close();
+            if (IsVisible) CloseOnce();
         }
 
         private void OnDown(object sender, MouseButtonEventArgs e)
@@ -181,7 +192,7 @@ namespace Fanum.Engine
 
             Picked = GrabLogic.Clip(area, _snap.Virtual);
             if (Picked.Value.IsEmpty) Picked = null;
-            Close();
+            CloseOnce();
         }
 
         private void Update(DPoint mouse)
