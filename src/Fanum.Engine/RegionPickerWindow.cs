@@ -11,7 +11,6 @@
 // frozen picture instead of being taken again.
 
 using System;
-using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
