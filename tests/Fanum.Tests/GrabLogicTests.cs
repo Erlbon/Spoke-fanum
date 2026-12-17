@@ -63,6 +63,13 @@ namespace Fanum.Tests
         }
 
         [Fact]
+        public void CleanName_NeverCutsASurrogatePairInHalf()
+        {
+            string s = GrabLogic.CleanName(new string('x', GrabLogic.MaxNameLength - 1) + "\U0001F600");
+            Assert.DoesNotContain(s, c => char.IsSurrogate(c));
+        }
+
+        [Fact]
         public void NameFor_TitleFirstThenProgram()
         {
             Assert.Equal("Inbox", GrabLogic.NameFor(new WindowInfo { Title = " Inbox ", Program = "Outlook" }));

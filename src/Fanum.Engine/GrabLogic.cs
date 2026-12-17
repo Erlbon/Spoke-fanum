@@ -130,7 +130,8 @@ namespace Fanum.Engine
             }
 
             string s = sb.ToString();
-            if (s.Length > MaxNameLength) s = s.Substring(0, MaxNameLength);
+            if (s.Length > MaxNameLength)
+                s = s.Substring(0, char.IsHighSurrogate(s[MaxNameLength - 1]) ? MaxNameLength - 1 : MaxNameLength);
             return s.TrimEnd(' ', '.');
         }
 

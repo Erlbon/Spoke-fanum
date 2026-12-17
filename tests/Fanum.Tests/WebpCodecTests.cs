@@ -64,6 +64,32 @@ namespace Fanum.Tests
         }
 
         [Fact]
+        public void Encode_Lossy_KeepsRedRedAndBlueBlue_OnPictureWithoutAlpha()
+        {
+            // the Bgr24 branch: a swapped red/blue order would pass the header and size tests
+            using var src = new Bitmap(64, 32, PixelFormat.Format24bppRgb);
+            for (int y = 0; y < src.Height; y++)
+                for (int x = 0; x < src.Width; x++)
+                    src.SetPixel(x, y, x < 32 ? Color.FromArgb(255, 0, 0) : Color.FromArgb(0, 0, 255));
+
+            byte[] webp = WebpCodec.Encode(src);
+            byte[] rgba = new byte[64 * 32 * 4];
+            WebpDecoder.DecodeTo(webp, rgba, 64 * 4);
+
+            AssertNear(rgba, 64, 8, 16, 255, 0, 0);
+            AssertNear(rgba, 64, 56, 16, 0, 0, 255);
+        }
+
+        private static void AssertNear(byte[] rgba, int width, int x, int y, int r, int g, int b)
+        {
+            int i = (y * width + x) * 4;
+            const int tolerance = 40;
+            Assert.InRange(rgba[i], r - tolerance, r + tolerance);
+            Assert.InRange(rgba[i + 1], g - tolerance, g + tolerance);
+            Assert.InRange(rgba[i + 2], b - tolerance, b + tolerance);
+        }
+
+        [Fact]
         public void Encode_Lossy_IsMuchSmallerThanGdiPng_OnRichScreenshot()
         {
             using var src = new Bitmap(480, 320, PixelFormat.Format24bppRgb);

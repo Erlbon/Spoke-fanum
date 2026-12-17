@@ -13,7 +13,7 @@ namespace Fanum.Engine
         public static Action<GrabbedPicture> Picture { get; set; }
 
         /// <summary>Starts a grab that is sent to AI, as the camera menu's "Send to AI" does (the AI desktop's own menu,
-        /// 2145A). Set by the screen grabber when it starts; null when there is none.</summary>
+        /// 2145A). Set by the host (Roda's ScreenGrabService); null when there is none.</summary>
         public static Action<GrabKind> GrabAndSend { get; set; }
 
         /// <summary>The AI desktop's window in front (1981C: a send lands there), or 0 without an AI desktop. Set by
