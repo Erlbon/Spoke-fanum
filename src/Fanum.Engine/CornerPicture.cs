@@ -29,6 +29,9 @@ namespace Fanum.Engine
 
         public event Action SaveClicked;
 
+        /// <summary>True from the Save click until it closes: the Save As box is open on the picture, which must not be disposed.</summary>
+        public bool IsSaving { get; private set; }
+
         public CornerPicture(System.Drawing.Bitmap picture, System.Drawing.Point mouse)
         {
             _mouse = mouse;
@@ -68,6 +71,7 @@ namespace Fanum.Engine
             };
             save.Click += (s, e) =>
             {
+                IsSaving = true;
                 _timer.Stop();
                 Hide();
                 try { SaveClicked?.Invoke(); }

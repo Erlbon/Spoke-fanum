@@ -136,6 +136,9 @@ namespace Fanum.Engine
                 }
                 if (delay > 0) await Countdown(delay);
 
+                // the last grab's corner picture must be off the screen before the screen is copied
+                if (CloseCorner()) await Dispatcher.Yield(DispatcherPriority.Render);
+
                 using var snap = ScreenSnapshot.Take(o.IncludePointer, skipOwnWindowsForFront: fromMenu);
 
                 Rectangle? area;
@@ -264,7 +267,8 @@ namespace Fanum.Engine
             }
         }
 
-        private string AskAndSave(Bitmap image, string name, GrabOptions o, string formatOverride = null)
+        // gone: true when the picture was freed while the Save As box was open; nothing is saved then.
+        private string AskAndSave(Bitmap image, string name, GrabOptions o, string formatOverride = null, Func<bool> gone = null)
         {
             string format = GrabLogic.FormatFromSetting(formatOverride ?? o.Format);
             if (!string.IsNullOrWhiteSpace(o.SaveFolder))
@@ -287,7 +291,7 @@ namespace Fanum.Engine
                 AddExtension = true,
                 OverwritePrompt = true
             };
-            if (dlg.ShowDialog() != true) return null;
+            if (dlg.ShowDialog() != true || gone?.Invoke() == true) return null;
 
             string path = dlg.FileName;
             string chosen = FormatForSavePath(path, dlg.FilterIndex);
@@ -323,13 +327,21 @@ namespace Fanum.Engine
 
         private CornerPicture _corner;
 
+        // A corner picture whose Save As box is open is left alone: it closes itself when the box does.
+        private bool CloseCorner()
+        {
+            if (_corner == null || _corner.IsSaving) return false;
+            _corner.Close();
+            return true;
+        }
+
         // 2218B: one corner picture at a time; a new grab replaces the last one. Its own copy of the picture, since the
         // grab's is disposed when Grab ends.
         private void ShowCorner(Bitmap image, string name, GrabOptions o, Point noteAt)
         {
             try
             {
-                _corner?.Close();
+                CloseCorner();
                 var copy = new Bitmap(image);
                 var corner = new CornerPicture(copy, noteAt);
                 corner.SaveClicked += () =>
@@ -368,13 +380,13 @@ namespace Fanum.Engine
                     Save = () =>
                     {
                         if (released) return;
-                        string saved = AskAndSave(kept, name, o);
+                        string saved = AskAndSave(kept, name, o, gone: () => released);
                         if (saved != null) Note($"Saved: {Path.GetFileName(saved)}", null);
                     },
                     SaveAs = fmt =>
                     {
                         if (released) return;
-                        string saved = AskAndSave(kept, name, o, fmt);
+                        string saved = AskAndSave(kept, name, o, fmt, () => released);
                         if (saved != null) Note($"Saved: {Path.GetFileName(saved)}", null);
                     },
                     CopyText = ReadText == null ? null : () =>
