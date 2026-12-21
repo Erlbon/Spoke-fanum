@@ -111,7 +111,15 @@ namespace Fanum.Engine
             Loaded += (s, e) => { Activate(); Keyboard.Focus(this); };
             // The first highlight waits until the window is on screen at its final place and scale; drawn at Loaded,
             // PointFromScreen still used the first (DIP) placement and put the label in the wrong spot.
-            ContentRendered += (s, e) => { PlaceHint(); if (!_dragging) Update(MouseNow()); };
+            // Roda's rail, panel and clock are topmost too and sat over the picker, so the rail's own icons could only be
+            // grabbed blind (Erlend, 21 Dec 2026): the picker takes the top of the topmost windows once it is drawn.
+            ContentRendered += (s, e) =>
+            {
+                Native.SetWindowPos(new WindowInteropHelper(this).Handle, Native.HWND_TOPMOST, 0, 0, 0, 0,
+                    Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOACTIVATE);
+                PlaceHint();
+                if (!_dragging) Update(MouseNow());
+            };
             SizeChanged += (s, e) => { if (IsLoaded) { PlaceHint(); Update(_dragging ? _end : MouseNow()); } };
             MouseLeftButtonDown += OnDown;
             MouseMove += OnMove;
