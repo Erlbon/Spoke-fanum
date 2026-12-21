@@ -46,6 +46,9 @@ namespace Fanum.Engine
         internal const int DWMWA_CLOAKED = 14;
         internal const uint GA_ROOT = 2;
         internal const uint SWP_NOZORDER = 0x0004;
+        internal const uint SWP_NOSIZE = 0x0001;
+        internal const uint SWP_NOMOVE = 0x0002;
+        internal static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
         internal const uint SWP_NOACTIVATE = 0x0010;
         internal const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
 
