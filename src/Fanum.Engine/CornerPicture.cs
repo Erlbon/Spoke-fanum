@@ -50,7 +50,7 @@ namespace Fanum.Engine
 
             var image = new Image
             {
-                Source = Thumbnail(picture, new System.Drawing.Size(_thumb.Width * 2, _thumb.Height * 2)),
+                Source = Decoded(Thumbnail(picture, new System.Drawing.Size(_thumb.Width * 2, _thumb.Height * 2))),
                 Width = _thumb.Width,
                 Height = _thumb.Height,
                 Stretch = Stretch.Uniform,
@@ -60,7 +60,7 @@ namespace Fanum.Engine
 
             var save = new Button
             {
-                Content = "Save...",
+                Content = Texts.Of(Texts.Save),
                 Padding = new Thickness(10, 2, 10, 2),
                 Margin = new Thickness(12, 0, 0, 0),
                 Foreground = new SolidColorBrush(Color.FromRgb(0xE0, 0xA4, 0x3A)),
@@ -80,7 +80,7 @@ namespace Fanum.Engine
 
             var label = new TextBlock
             {
-                Text = "Copied",
+                Text = Texts.Of(Texts.Copied),
                 Foreground = Brushes.White,
                 FontSize = 13,
                 VerticalAlignment = VerticalAlignment.Center
@@ -137,15 +137,20 @@ namespace Fanum.Engine
             _timer.Start();
         }
 
-        // A scaled-down frozen copy for the picture, so the window does not hold a full four-screen grab twice. Also the
+        // A scaled-down PNG copy for the picture, so the window does not hold a full four-screen grab twice. Also the
         // status panel's thumbnail (9 Dec 2026).
-        internal static ImageSource Thumbnail(System.Drawing.Bitmap picture, System.Drawing.Size box)
+        internal static byte[] Thumbnail(System.Drawing.Bitmap picture, System.Drawing.Size box)
         {
             var size = GrabLogic.FitInside(picture.Size, box);
             using var small = new System.Drawing.Bitmap(picture, size);
             using var ms = new MemoryStream();
             small.Save(ms, ImageFormat.Png);
-            ms.Position = 0;
+            return ms.ToArray();
+        }
+
+        private static ImageSource Decoded(byte[] png)
+        {
+            using var ms = new MemoryStream(png);
             var bmp = new BitmapImage();
             bmp.BeginInit();
             bmp.CacheOption = BitmapCacheOption.OnLoad;

@@ -156,7 +156,7 @@ namespace Fanum.Engine
             return CallNextHookEx(_hook, nCode, wParam, lParam);
         }
 
-        private static void SendDummyKey()
+        internal static void SendDummyKey()
         {
             var inputs = new INPUT[2];
             inputs[0].type = 1;   // INPUT_KEYBOARD
