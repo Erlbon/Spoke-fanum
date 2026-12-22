@@ -95,7 +95,7 @@ namespace Fanum.Engine
             _size.IsHitTestVisible = false;
             _grid.Children.Add(_size);
 
-            _hint.Text = "Drag to crop  ·  click a window to take it whole  ·  Enter: the whole screen  ·  Esc: cancel";
+            _hint.Text = Texts.Of(Texts.PickerHint);
             _hint.Padding = new Thickness(10, 5, 10, 5);
             _hint.FontSize = 14;
             _hint.Foreground = Brushes.White;
@@ -108,7 +108,7 @@ namespace Fanum.Engine
             Content = _grid;
 
             SourceInitialized += OnSourceInitialized;
-            Loaded += (s, e) => { Activate(); Keyboard.Focus(this); };
+            Loaded += (s, e) => { Native.LetComeForward(); Activate(); Keyboard.Focus(this); };
             // The first highlight waits until the window is on screen at its final place and scale; drawn at Loaded,
             // PointFromScreen still used the first (DIP) placement and put the label in the wrong spot.
             // Roda's rail, panel and clock are topmost too and sat over the picker, so the rail's own icons could only be
@@ -143,6 +143,7 @@ namespace Fanum.Engine
         {
             var v = _snap.Virtual;
             IntPtr hwnd = new WindowInteropHelper(this).Handle;
+            Native.NotAFullScreenProgram(hwnd);
             Native.SetWindowPos(hwnd, IntPtr.Zero, v.X, v.Y, v.Width, v.Height, Native.SWP_NOZORDER);
         }
 

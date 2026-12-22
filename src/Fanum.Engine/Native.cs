@@ -134,6 +134,20 @@ namespace Fanum.Engine
         [DllImport("kernel32.dll")]
         internal static extern bool CloseHandle(IntPtr handle);
 
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern bool SetProp(IntPtr hWnd, string name, IntPtr data);
+
+        /// <summary>Tells the shell that a window as large as the screen is no full-screen program: its bars stay.</summary>
+        internal static void NotAFullScreenProgram(IntPtr hwnd)
+        {
+            SetProp(hwnd, "NonRudeHWND", new IntPtr(1));
+            SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64() | WS_EX_TOOLWINDOW));
+        }
+
+        /// <summary>Windows lets a program take the front only when the last input was its own, and the key or click that
+        /// started this grab went to Roda. A key no keyboard has counts as input.</summary>
+        internal static void LetComeForward() => GrabKeyWatcher.SendDummyKey();
+
         internal static void MakeNoActivate(IntPtr hwnd, bool clickThrough)
         {
             long ex = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64();

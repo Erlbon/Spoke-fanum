@@ -5,6 +5,7 @@ or saves the picture, and reads the text in it. *Fanum* is Latin for "shrine": w
 Like every Roda Spoke, it has a repository and a licence of its own: Apache 2.0.
 
 - `Fanum.Engine` is a .NET 10 library (WPF and Windows Forms, `net10.0-windows`, 64-bit Windows 10 and 11).
+- `Fanum.Cli` is `fanum.exe`, the program Roda starts.
 - `Fanum.Tests` tests the grabber's rules (`GrabLogic`); no screen is taken.
 
 ## Where it came from
@@ -14,20 +15,48 @@ The grabber was written inside Roda (`src/Roda.ScreenGrab`, 4 to 9 Dec 2026, Rod
 (`Roda.ScreenGrab` is now `Fanum.Engine`) and the text reader's build switch changed. Comments still give Roda's
 dates and card numbers: the decisions behind them are in Roda's `docs/ROADMAP.md` (section 3d).
 
-## How Roda uses it
+## For Roda
 
-Roda holds this repository as a git submodule in `Spokes/Spoke-Fanum` and references `Fanum.Engine` as a project,
-in Roda's own process. Spoke-Fanum is Apache 2.0 like Roda, so it is used as Spoke-Capio is (Roda's roadmap, 3ae):
-Roda's rule that an engine runs as a program of its own is meant for engines under another licence.
+Roda loads none of this code: it starts `fanum.exe` and talks to it, so a new Fanum needs no new Roda. Roda carries a
+starting copy beside `Roda.exe` and gets newer ones from this repository's releases (its Spokes page). Roda keeps what
+belongs to a shell: the settings, the camera menu, the hot keys behind the hook, the status panel's list of grabs and
+"Send to AI".
 
-The host (Roda's `ScreenGrabService`) does the parts that belong to a shell:
+```
+fanum.exe serve --host <Roda's process id> [--keys]
+```
 
-| Piece | What the host gives it |
-|---|---|
-| `ScreenGrabber` | The settings for each grab (`GrabOptions`: copy, save or both, delay, pointer, JPG or PNG, folders), where to remember the last folder, and a log line writer. Optional: `PostToPanel` (a side panel takes copied grabs) and `ReadText` (Copy text on a kept grab) |
-| `GrabKeyWatcher` | The grab keys: Print Screen (crop), Alt (the window in front), Ctrl (the screen under the mouse), Ctrl+Shift (all screens) and Win+Shift+S (crop). A low-level keyboard hook, so it sees Print Screen before Windows' Snipping Tool does. The host registers its other keys itself (Roda: Shift+Print Screen for Send to AI, Win+Shift+T for Copy text) |
-| `GrabText` | Windows' own text reader (Windows.Media.Ocr, offline), in the languages installed in Windows |
-| `SendToAiHook` | Where "Send to AI" hands its picture; null when the host has no AI windows |
+It runs until its input ends. Each message is one line of JSON (camelCase, UTF-8) on its input or its output; its error
+output is lines for Roda's log. Pictures are PNG in base64. **Fields and messages are only added**, and either side
+passes over what it does not know.
+
+With `--keys` a low-level keyboard hook takes Print Screen (crop), Alt (the window in front), Ctrl (the screen under the
+mouse), Ctrl+Shift (all screens) and Win+Shift+S (crop) before Windows' Snipping Tool sees them. A key only tells Roda;
+Roda answers with the grab and its settings.
+
+| Roda says (`op`) | Fields | What happens |
+|---|---|---|
+| `grab` | `kind`: `crop`, `window`, `screen`, `allScreens`; `fromMenu`; `to`: `clipboard`, `picture`, `text`; `options`; `language` | One grab. `clipboard` copies and saves as the options say; `picture` gives it to Roda; `text` copies the text in it |
+| `panel` | `taken` | The answer to `offer` |
+| `save` | `image`, `name`, `options` | The Save As box for a grab Roda kept |
+| `copy` | `image` | Copies a kept grab as a lossless PNG |
+| `text` | `image`, `language` | Copies the text in a kept grab |
+| `note` | `text` | A note at the mouse |
+| `readers` | | Asks for the text readers again |
+| `texts` | `texts`: English to the user's language | The words Fanum shows from now on |
+
+`options`: `after` (`saveAndCopy`, `saveOnly`, `copyOnly`), `delaySeconds`, `includePointer`, `format` (`jpg`, `png`,
+`webp`), `lastFolder`, `firstFolder`, `saveFolder` (save there without asking).
+
+| Fanum says (`event`) | Fields | When |
+|---|---|---|
+| `ready` | `keys` (the hook is in place), `readers`, `texts` (every text Fanum has, in English) | Once, at the start |
+| `key` | `kind` | A grab key was pressed |
+| `offer` | `thumb`, `name`, `taken`, `mouse` | A grab was copied; Roda answers with `panel` within two seconds, or the corner picture shows |
+| `kept` | `image` | The picture, after `panel` said yes |
+| `picture` | `image`, `small` (fewer colours, for the clipboard), `title`, `window`, `mouse` | A `grab` to `picture` |
+| `folder` | `folder` | A grab was saved there |
+| `readers` | `readers`: `available`, `windows` (Windows' own choice), `list` of `tag` and `name` | The answer to `readers` |
 
 ## Build and test
 
@@ -35,6 +64,8 @@ The host (Roda's `ScreenGrabService`) does the parts that belong to a shell:
 dotnet build Spoke-Fanum.slnx -p:Platform=x64
 dotnet test  Spoke-Fanum.slnx -p:Platform=x64
 ```
+
+`pack.ps1` makes the release files: the zip, `part.json` and `SHA256SUMS`.
 
 On Linux or macOS, add `-p:EnableWindowsTargeting=true` to compile; the tests need Windows to run.
 
@@ -44,8 +75,8 @@ has no reader.
 
 ## Not done yet
 
-- A program of its own (`fanum.exe`), for use without Roda. Roda's roadmap (2540B) says the Spokes' names carry over
-  to separate programs, so `Fanum` gets a name check before its first release.
+- Use without Roda: `fanum.exe` alone only says that Roda starts it.
+- The first release waits for a name check of `Fanum` (Roda's roadmap, 2540B).
 - Screen recording (an area, a window or a screen saved as MP4), on Roda's roadmap since 7 Dec 2026.
 
 Third-party code: see `THIRD-PARTY-NOTICES.md` (Captura and Microsoft PowerToys, both MIT).
