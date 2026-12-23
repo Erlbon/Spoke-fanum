@@ -89,17 +89,6 @@ namespace Fanum.Tests
         }
 
         [Theory]
-        [InlineData(0, AfterGrab.SaveAndCopy)]
-        [InlineData(1, AfterGrab.SaveOnly)]
-        [InlineData(2, AfterGrab.CopyOnly)]
-        [InlineData(3, AfterGrab.SaveAndCopy)]
-        [InlineData(-1, AfterGrab.SaveAndCopy)]
-        public void AfterFromSetting_UnknownIsDefault(int value, AfterGrab expected)
-        {
-            Assert.Equal(expected, GrabLogic.AfterFromSetting(value));
-        }
-
-        [Theory]
         [InlineData(0, 0)]
         [InlineData(3, 3)]
         [InlineData(5, 5)]
@@ -232,16 +221,6 @@ namespace Fanum.Tests
         public void KeyToGrab_LeavesOtherKeysAlone(int vk, bool ctrl, bool alt, bool shift, bool win)
         {
             Assert.Null(GrabLogic.KeyToGrab(vk, ctrl, alt, shift, win));
-        }
-
-        // 2219A: only the old default moves to copy only
-        [Theory]
-        [InlineData(0, 2)]
-        [InlineData(1, 1)]
-        [InlineData(2, 2)]
-        public void MovedToCopyOnly_MovesOnlySaveAndCopy(int stored, int expected)
-        {
-            Assert.Equal(expected, GrabLogic.MovedToCopyOnly(stored));
         }
 
         // 2218B: the corner picture

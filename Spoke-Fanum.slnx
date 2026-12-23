@@ -3,6 +3,7 @@
     <Platform Name="x64" />
   </Configurations>
   <Folder Name="/src/">
+    <Project Path="src/Fanum.Cli/Fanum.Cli.csproj" />
     <Project Path="src/Fanum.Engine/Fanum.Engine.csproj" />
   </Folder>
   <Folder Name="/tests/">
