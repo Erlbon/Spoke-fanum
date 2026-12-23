@@ -9,6 +9,9 @@
     <UseWPF>True</UseWPF>
     <UseWindowsForms>True</UseWindowsForms>
     <Nullable>disable</Nullable>
+    <!-- Self-contained like Roda.exe: fanum.exe runs beside it on Roda's own runtime, with no .NET installed -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- The manifest names the screen scaling, so a screen pixel is the same to Fanum and to Roda (WFAC010 asks for a
          Windows Forms call instead; the windows are WPF's) -->
