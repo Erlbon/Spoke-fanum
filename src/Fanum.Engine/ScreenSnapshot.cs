@@ -38,7 +38,8 @@ namespace Fanum.Engine
         /// <summary>The window in front when the grab started (920A: Alt+Print Screen), or null.</summary>
         public WindowInfo Front { get; private set; }
 
-        public static ScreenSnapshot Take(bool includePointer, bool skipOwnWindowsForFront)
+        /// <param name="host">The process whose menu starts a grab: its windows count as our own.</param>
+        public static ScreenSnapshot Take(bool includePointer, bool skipOwnWindowsForFront, uint host)
         {
             var snap = new ScreenSnapshot();
             snap.Screens = Screen.AllScreens.Select(s => s.Bounds).ToList();
@@ -46,7 +47,7 @@ namespace Fanum.Engine
             Native.GetCursorPos(out var p);
             snap.Mouse = new Point(p.X, p.Y);
             snap.Windows = ListWindows();
-            snap.Front = FindFront(snap.Windows, skipOwnWindowsForFront);
+            snap.Front = FindFront(snap.Windows, skipOwnWindowsForFront, host);
 
             var v = snap.Virtual;
             var bmp = new Bitmap(v.Width, v.Height, PixelFormat.Format32bppRgb);
@@ -140,14 +141,14 @@ namespace Fanum.Engine
 
         // The window in front. From the menu-bar camera item Roda's own menu is in front, so then the first ordinary
         // window of another program is taken instead.
-        private static WindowInfo FindFront(List<WindowInfo> windows, bool skipOwnWindows)
+        private static WindowInfo FindFront(List<WindowInfo> windows, bool skipOwnWindows, uint host)
         {
-            uint own = (uint)Environment.ProcessId;
+            bool Own(WindowInfo w) => w.ProcessId == (uint)Environment.ProcessId || w.ProcessId == host;
             IntPtr fg = Native.GetAncestor(Native.GetForegroundWindow(), Native.GA_ROOT);
             var front = windows.FirstOrDefault(w => w.Handle == fg);
-            if (front != null && !(skipOwnWindows && front.ProcessId == own)) return front;
+            if (front != null && !(skipOwnWindows && Own(front))) return front;
 
-            return windows.FirstOrDefault(w => w.ProcessId != own && !w.IsToolWindow && !string.IsNullOrWhiteSpace(w.Title));
+            return windows.FirstOrDefault(w => !Own(w) && !w.IsToolWindow && !string.IsNullOrWhiteSpace(w.Title));
         }
 
         private static string WindowTitle(IntPtr h)

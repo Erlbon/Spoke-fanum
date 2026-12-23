@@ -53,18 +53,6 @@ namespace Fanum.Engine
 
         public static bool Copies(AfterGrab after) => after != AfterGrab.SaveOnly;
 
-        /// <summary>
-        /// 2219A (7 Dec 2026): Erlend: "default behaviour should really be to put the screengrab into the clipboard". At
-        /// the first start of the build that made copy only the default, a stored "save and copy" (the old default, which
-        /// every install had) becomes copy only; any other choice stays. The desktop build only (2220B: RodaPE keeps
-        /// save and copy, since there saving asks nothing and the stick outlives the restart).
-        /// </summary>
-        public static int MovedToCopyOnly(int stored) => stored == (int)AfterGrab.SaveAndCopy ? (int)AfterGrab.CopyOnly : stored;
-
-        /// <summary>A stored setting turned into one of the three choices; anything unknown is the default.</summary>
-        public static AfterGrab AfterFromSetting(int value) =>
-            Enum.IsDefined(typeof(AfterGrab), value) ? (AfterGrab)value : AfterGrab.SaveAndCopy;
-
         /// <summary>A stored delay turned into one the grabber offers; anything else is no delay.</summary>
         public static int DelayFromSetting(int seconds) => Delays.Contains(seconds) ? seconds : 0;
 
@@ -239,9 +227,9 @@ namespace Fanum.Engine
         /// <summary>Text extractor: the note after a read ("Copied 3 lines of text", "No text found").</summary>
         public static string TextNote(string text)
         {
-            if (string.IsNullOrWhiteSpace(text)) return "No text found";
+            if (string.IsNullOrWhiteSpace(text)) return Texts.Of(Texts.NoTextFound);
             int lines = text.Split('\n').Length;
-            return lines == 1 ? "Copied 1 line of text" : $"Copied {lines} lines of text";
+            return lines == 1 ? Texts.Of(Texts.CopiedOneLine) : Texts.Of(Texts.CopiedLines, lines);
         }
 
         /// <summary>The rectangle two drag points span, whichever way the mouse went.</summary>

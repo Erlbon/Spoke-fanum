@@ -22,7 +22,7 @@ using System.Windows.Threading;
 
 namespace Fanum.Engine
 {
-    /// <summary>The settings one grab uses, read from Roda's Settings when the grab starts.</summary>
+    /// <summary>The settings one grab uses, sent by Roda with each grab.</summary>
     public sealed class GrabOptions
     {
         public AfterGrab After { get; set; } = AfterGrab.SaveAndCopy;
@@ -54,30 +54,20 @@ namespace Fanum.Engine
         public IntPtr Window { get; set; }
         /// <summary>The mouse when the picture was taken, in screen pixels.</summary>
         public Point Mouse { get; set; }
-        /// <summary>Shift was held when the grab was asked for: the list of AI windows opens (1981C).</summary>
-        public bool PickWindow { get; set; }
     }
 
     /// <summary>Roda addition (9 Dec 2026): a copied grab offered to the status panel (ScreenGrabber.PostToPanel).</summary>
     public sealed class PanelPost
     {
-        /// <summary>A small frozen picture for the panel's thumbnail.</summary>
-        public System.Windows.Media.ImageSource Thumb { get; set; }
+        /// <summary>A small picture for the panel's thumbnail, as PNG.</summary>
+        public byte[] Thumb { get; set; }
+        /// <summary>The grab itself; the grabber frees it once the offer is answered.</summary>
+        public Bitmap Image { get; set; }
         /// <summary>The program or window name (924).</summary>
         public string Name { get; set; }
         public DateTime Taken { get; set; }
         /// <summary>The mouse when the picture was taken, in screen pixels: the panel must be on this screen.</summary>
         public Point Mouse { get; set; }
-        /// <summary>Opens the Save As box (923) for this grab.</summary>
-        public Action Save { get; set; }
-        /// <summary>Opens the Save As box pre-selected to the given format ("jpg", "png" or "webp").</summary>
-        public Action<string> SaveAs { get; set; }
-        /// <summary>Reads the text in this grab and copies it (the text extractor); null where Windows has no reader.</summary>
-        public Action CopyText { get; set; }
-        /// <summary>Copies the uncompressed (lossless PNG) grab to the clipboard.</summary>
-        public Action CopyUncompressed { get; set; }
-        /// <summary>Call once when the grab leaves the panel: frees the grabber's copy of the picture.</summary>
-        public Action Release { get; set; }
     }
 
     public sealed class ScreenGrabber
@@ -86,32 +76,26 @@ namespace Fanum.Engine
         public static readonly Size PanelThumb = new Size(112, 63);
 
         /// <summary>
-        /// Roda addition (9 Dec 2026): set by the host; returns true when the status panel took the grab (it is pinned
-        /// open on the grab's screen). Then it owns the post and calls Release; otherwise the corner picture shows.
+        /// Roda addition (9 Dec 2026): set by the host; answers true when the status panel took the grab (it is pinned
+        /// open on the grab's screen). Otherwise the corner picture shows.
         /// </summary>
-        public Func<PanelPost, bool> PostToPanel { get; set; }
-
-        /// <summary>
-        /// Roda addition (9 Dec 2026): set by the host when Windows has a text reader; reads the text in a picture and
-        /// copies it (the panel's "Copy text"). The picture stays the caller's: the handler works on its own copy.
-        /// </summary>
-        public Action<Bitmap> ReadText { get; set; }
+        public Func<PanelPost, Task<bool>> PostToPanel { get; set; }
 
         public const int JpegQuality = 90;
 
-        private readonly Func<GrabOptions> _options;
+        private readonly uint _host;
         private readonly Action<string> _rememberFolder;
         private readonly Action<string> _log;
         private bool _busy;
 
-        /// <param name="options">Reads the current settings.</param>
+        /// <param name="host">The process id of the program whose menu starts a grab.</param>
         /// <param name="rememberFolder">Stores the folder a grab was saved in (opened first next time).</param>
-        /// <param name="log">Writes a line to Roda's log.</param>
-        public ScreenGrabber(Func<GrabOptions> options, Action<string> rememberFolder, Action<string> log)
+        /// <param name="log">Writes a line to the log.</param>
+        public ScreenGrabber(uint host, Action<string> rememberFolder, Action<string> log)
         {
-            _options = options;
-            _rememberFolder = rememberFolder ?? (_ => { });
-            _log = log ?? (_ => { });
+            _host = host;
+            _rememberFolder = rememberFolder;
+            _log = log;
         }
 
         /// <summary>
@@ -120,13 +104,12 @@ namespace Fanum.Engine
         /// </summary>
         /// <remarks>Roda change (7 Dec 2026, 1979A): with <paramref name="send"/>, the picture goes to it instead of the
         /// clipboard and the Save As box ("Send to AI").</remarks>
-        public async void Grab(GrabKind kind, bool fromMenu, Action<GrabbedPicture> send = null)
+        public async void Grab(GrabKind kind, bool fromMenu, GrabOptions o, Action<GrabbedPicture> send = null)
         {
             if (_busy) return;
             _busy = true;
             try
             {
-                var o = _options() ?? new GrabOptions();
                 int delay = GrabLogic.DelayFromSetting(o.DelaySeconds);
 
                 if (fromMenu && delay == 0)
@@ -139,7 +122,7 @@ namespace Fanum.Engine
                 // the last grab's corner picture must be off the screen before the screen is copied
                 if (CloseCorner()) await Dispatcher.Yield(DispatcherPriority.Render);
 
-                using var snap = ScreenSnapshot.Take(o.IncludePointer, skipOwnWindowsForFront: fromMenu);
+                using var snap = ScreenSnapshot.Take(o.IncludePointer, skipOwnWindowsForFront: fromMenu, _host);
 
                 Rectangle? area;
                 string name;
@@ -174,7 +157,7 @@ namespace Fanum.Engine
 
                 if (area == null || area.Value.IsEmpty)
                 {
-                    if (kind == GrabKind.Window) Note("No window to grab", snap.Mouse);
+                    if (kind == GrabKind.Window) Note(Texts.Of(Texts.NoWindow), snap.Mouse);
                     return;
                 }
 
@@ -194,7 +177,7 @@ namespace Fanum.Engine
                 if (GrabLogic.Copies(o.After))
                 {
                     copied = CopyToClipboard(image, o.CompressClipboard);
-                    if (!copied) Note("Could not copy: the clipboard is busy", noteAt);
+                    if (!copied) Note(Texts.Of(Texts.ClipboardBusy), noteAt);
                 }
 
                 if (!GrabLogic.Saves(o.After))
@@ -202,20 +185,20 @@ namespace Fanum.Engine
                     // 2218B (7 Dec 2026): with copy only (the default since 2219A), a small picture of the grab in the
                     // bottom-right corner for 5 seconds, with "Save..." (the Save As box, as 923), like macOS
                     // 9 Dec 2026: into the status panel instead, while it is pinned open on this screen
-                    if (copied && !PostedToPanel(image, name, o, noteAt)) ShowCorner(image, name, o, noteAt);
+                    if (copied && !await PostedToPanel(image, name, noteAt)) ShowCorner(image, name, o, noteAt);
                     return;
                 }
 
                 string saved = AskAndSave(image, name, o);
                 if (saved != null)
-                    Note(copied ? $"Saved and copied: {Path.GetFileName(saved)}" : $"Saved: {Path.GetFileName(saved)}", noteAt);
+                    Note(Texts.Of(copied ? Texts.SavedAndCopied : Texts.Saved, Path.GetFileName(saved)), noteAt);
                 else if (copied)
-                    Note("Copied to the clipboard (not saved)", noteAt);
+                    Note(Texts.Of(Texts.CopiedNotSaved), noteAt);
             }
             catch (Exception ex)
             {
                 _log($"Screen grabber: {ex.GetType().Name}: {ex.Message}");
-                Note("The screen grab failed", null);
+                Note(Texts.Of(Texts.GrabFailed), null);
             }
             finally
             {
@@ -267,10 +250,9 @@ namespace Fanum.Engine
             }
         }
 
-        // gone: true when the picture was freed while the Save As box was open; nothing is saved then.
-        private string AskAndSave(Bitmap image, string name, GrabOptions o, string formatOverride = null, Func<bool> gone = null)
+        private string AskAndSave(Bitmap image, string name, GrabOptions o)
         {
-            string format = GrabLogic.FormatFromSetting(formatOverride ?? o.Format);
+            string format = GrabLogic.FormatFromSetting(o.Format);
             if (!string.IsNullOrWhiteSpace(o.SaveFolder))
             {
                 // 1533A: RodaPE saves straight into its folder (the stick), named by date, time and window (924)
@@ -283,7 +265,7 @@ namespace Fanum.Engine
             string pictures = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
             var dlg = new Microsoft.Win32.SaveFileDialog
             {
-                Title = "Save the screen grab",
+                Title = Texts.Of(Texts.SaveTitle),
                 Filter = "JPEG picture (*.jpg)|*.jpg|PNG picture (*.png)|*.png|WebP picture (*.webp)|*.webp",
                 FilterIndex = format == "png" ? 2 : format == "webp" ? 3 : 1,
                 FileName = GrabLogic.FileName(DateTime.Now, name, format),
@@ -291,7 +273,8 @@ namespace Fanum.Engine
                 AddExtension = true,
                 OverwritePrompt = true
             };
-            if (dlg.ShowDialog() != true || gone?.Invoke() == true) return null;
+            Native.LetComeForward();
+            if (dlg.ShowDialog() != true) return null;
 
             string path = dlg.FileName;
             string chosen = FormatForSavePath(path, dlg.FilterIndex);
@@ -346,8 +329,7 @@ namespace Fanum.Engine
                 var corner = new CornerPicture(copy, noteAt);
                 corner.SaveClicked += () =>
                 {
-                    string saved = AskAndSave(copy, name, o);
-                    if (saved != null) Note($"Saved: {Path.GetFileName(saved)}", null);
+                    Save(copy, name, o);
                 };
                 corner.Closed += (s, e) => { if (_corner == corner) _corner = null; copy.Dispose(); };
                 _corner = corner;
@@ -356,63 +338,44 @@ namespace Fanum.Engine
             catch (Exception ex)
             {
                 _log($"Screen grabber: corner picture failed: {ex.Message}");
-                Note("Copied to the clipboard", noteAt);
+                Note(Texts.Of(Texts.CopiedToClipboard), noteAt);
             }
         }
 
-        // 9 Dec 2026: offers the grab to the status panel. Its own copy of the picture, freed when the panel lets go.
-        private bool PostedToPanel(Bitmap image, string name, GrabOptions o, Point noteAt)
+        // 9 Dec 2026: offers the grab to the status panel.
+        private async Task<bool> PostedToPanel(Bitmap image, string name, Point noteAt)
         {
-            var post = PostToPanel;
-            if (post == null) return false;
-            Bitmap copy = null;
+            if (PostToPanel == null) return false;
+            return await PostToPanel(new PanelPost
+            {
+                Thumb = CornerPicture.Thumbnail(image, new Size(PanelThumb.Width * 2, PanelThumb.Height * 2)),
+                Image = image,
+                Name = name,
+                Taken = DateTime.Now,
+                Mouse = noteAt
+            });
+        }
+
+        /// <summary>Opens the Save As box (923) for a grab taken earlier.</summary>
+        public void Save(Bitmap image, string name, GrabOptions o)
+        {
             try
             {
-                copy = new Bitmap(image);
-                Bitmap kept = copy;
-                bool released = false;
-                var p = new PanelPost
-                {
-                    Thumb = CornerPicture.Thumbnail(kept, new Size(PanelThumb.Width * 2, PanelThumb.Height * 2)),
-                    Name = name,
-                    Taken = DateTime.Now,
-                    Mouse = noteAt,
-                    Save = () =>
-                    {
-                        if (released) return;
-                        string saved = AskAndSave(kept, name, o, gone: () => released);
-                        if (saved != null) Note($"Saved: {Path.GetFileName(saved)}", null);
-                    },
-                    SaveAs = fmt =>
-                    {
-                        if (released) return;
-                        string saved = AskAndSave(kept, name, o, fmt, () => released);
-                        if (saved != null) Note($"Saved: {Path.GetFileName(saved)}", null);
-                    },
-                    CopyText = ReadText == null ? null : () =>
-                    {
-                        if (released) return;
-                        ReadText?.Invoke(kept);
-                    },
-                    CopyUncompressed = () =>
-                    {
-                        if (released) return;
-                        bool ok = CopyToClipboard(kept, compress: false);
-                        Note(ok ? "Copied uncompressed" : "Could not copy: the clipboard is busy", null);
-                    },
-                    Release = () => { if (released) return; released = true; kept.Dispose(); }
-                };
-                if (post(p)) return true;
-                p.Release();
-                return false;
+                string saved = AskAndSave(image, name, o);
+                if (saved != null) Note(Texts.Of(Texts.Saved, Path.GetFileName(saved)), null);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Runtime.InteropServices.ExternalException)
             {
-                _log($"Screen grabber: status panel post failed: {ex.Message}");
-                copy?.Dispose();
-                return false;
+                _log($"Screen grabber: save failed: {ex.Message}");
+                Note(Texts.Of(Texts.GrabFailed), null);
             }
         }
+
+        /// <summary>Copies a grab taken earlier as a lossless PNG.</summary>
+        public void CopyUncompressed(Bitmap image) =>
+            Note(Texts.Of(CopyToClipboard(image, compress: false) ? Texts.CopiedUncompressed : Texts.ClipboardBusy), null);
+
+        public static void ShowCouldNotRead(Point? at) => Note(Texts.Of(Texts.CouldNotRead), at);
 
         /// <summary>Roda addition (7 Dec 2026): the grabber's note at the mouse, for "Send to AI" ("Sent to Claude Code").</summary>
         public static void ShowNote(string text, Point? at = null) => Note(text, at);

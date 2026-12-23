@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- fanum.exe: the screen grabber as a program of its own, started and spoken to by Roda (README, "For Roda"). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>fanum</AssemblyName>
+    <RootNamespace>Fanum.Cli</RootNamespace>
+    <AssemblyTitle>Screen grabber</AssemblyTitle>
+    <UseWPF>True</UseWPF>
+    <UseWindowsForms>True</UseWindowsForms>
+    <Nullable>disable</Nullable>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The manifest names the screen scaling, so a screen pixel is the same to Fanum and to Roda (WFAC010 asks for a
+         Windows Forms call instead; the windows are WPF's) -->
+    <NoWarn>$(NoWarn);WFAC010;WFO0003</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fanum.Engine\Fanum.Engine.csproj" />
+  </ItemGroup>
+
+</Project>
