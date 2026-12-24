@@ -1,4 +1,4 @@
-// What Roda and Fanum say to each other: one line of JSON per message, camelCase, UTF-8. The README ("For Roda") names
+// What Roda and Fanum say to each other: one line of JSON per message, camelCase, UTF-8. docs/DEVELOPING.md names
 // every field. Either side may be the newer one, so fields are only added.
 
 using System;
