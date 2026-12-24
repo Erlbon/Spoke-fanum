@@ -33,7 +33,7 @@ namespace Fanum.Engine
             _text.Foreground = Brushes.White;
             Content = new Border
             {
-                Background = new SolidColorBrush(Color.FromArgb(0xD8, 0x20, 0x20, 0x20)),
+                Background = new SolidColorBrush(Color.FromRgb(0x20, 0x20, 0x20)),
                 CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(14, 6, 14, 6),
                 Child = _text
