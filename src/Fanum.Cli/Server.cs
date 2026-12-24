@@ -111,7 +111,19 @@ namespace Fanum.Cli
             try
             {
                 string text = await GrabText.Read(copy, language);
-                if (!string.IsNullOrWhiteSpace(text)) System.Windows.Forms.Clipboard.SetDataObject(text, true, 10, 100);
+                if (!string.IsNullOrWhiteSpace(text))
+                {
+                    try
+                    {
+                        System.Windows.Forms.Clipboard.SetDataObject(text, true, 10, 100);
+                    }
+                    catch (System.Runtime.InteropServices.ExternalException ex)
+                    {
+                        Log($"copying text failed: {ex.Message}");
+                        ScreenGrabber.ShowClipboardBusy(noteAt);
+                        return;
+                    }
+                }
                 ScreenGrabber.ShowNote(GrabLogic.TextNote(text), noteAt);
             }
             catch (Exception ex)

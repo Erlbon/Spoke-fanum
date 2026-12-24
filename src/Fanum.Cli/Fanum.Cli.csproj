@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- fanum.exe: the screen grabber as a program of its own, started and spoken to by Roda (README, "For Roda"). -->
+  <!-- fanum.exe: the screen grabber as a program of its own, started and spoken to by Roda (docs/DEVELOPING.md). -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <AssemblyName>fanum</AssemblyName>
