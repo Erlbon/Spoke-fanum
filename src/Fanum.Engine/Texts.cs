@@ -8,7 +8,7 @@ namespace Fanum.Engine
 {
     public static class Texts
     {
-        internal const string PickerHint = "Drag to crop  ·  click a window to take it whole  ·  Enter: the whole screen  ·  Esc: cancel";
+        internal const string PickerHint = "Drag to crop  ·  click a window to grab it  ·  Enter: the whole screen  ·  Esc: cancel";
         internal const string NoWindow = "No window to grab";
         internal const string ClipboardBusy = "Could not copy: the clipboard is busy";
         internal const string CopiedToClipboard = "Copied to the clipboard";
@@ -16,7 +16,12 @@ namespace Fanum.Engine
         internal const string Saved = "Saved: {0}";
         internal const string CopiedNotSaved = "Copied to the clipboard (not saved)";
         internal const string GrabFailed = "The screen grab failed";
+        internal const string CouldNotSave = "Could not save the picture";
+        internal const string CopiedCouldNotSave = "Copied to the clipboard, but could not save the picture";
         internal const string SaveTitle = "Save the screen grab";
+        internal const string JpegPicture = "JPEG picture";
+        internal const string PngPicture = "PNG picture";
+        internal const string WebpPicture = "WebP picture";
         internal const string Copied = "Copied";
         internal const string Save = "Save...";
         internal const string CopiedUncompressed = "Copied uncompressed";
