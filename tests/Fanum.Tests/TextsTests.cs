@@ -4,6 +4,8 @@ using Xunit;
 
 namespace Fanum.Tests
 {
+    // Same collection as GrabLogicTests: this test changes Texts.Shown, which is shared, so the two must not run at once.
+    [Collection("Texts")]
     public class TextsTests
     {
         [Fact]

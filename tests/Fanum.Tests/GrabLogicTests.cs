@@ -11,6 +11,7 @@ using Xunit;
 
 namespace Fanum.Tests
 {
+    [Collection("Texts")]
     public class GrabLogicTests
     {
         private static readonly DateTime When = new DateTime(2026, 12, 4, 14, 15, 3);
