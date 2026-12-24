@@ -189,7 +189,17 @@ namespace Fanum.Engine
                     return;
                 }
 
-                string saved = AskAndSave(image, name, o);
+                string saved;
+                try
+                {
+                    saved = AskAndSave(image, name, o);
+                }
+                catch (Exception ex) when (IsSaveError(ex))
+                {
+                    _log($"Screen grabber: save failed: {ex.Message}");
+                    Note(Texts.Of(copied ? Texts.CopiedCouldNotSave : Texts.CouldNotSave), noteAt);
+                    return;
+                }
                 if (saved != null)
                     Note(Texts.Of(copied ? Texts.SavedAndCopied : Texts.Saved, Path.GetFileName(saved)), noteAt);
                 else if (copied)
@@ -266,7 +276,7 @@ namespace Fanum.Engine
             var dlg = new Microsoft.Win32.SaveFileDialog
             {
                 Title = Texts.Of(Texts.SaveTitle),
-                Filter = "JPEG picture (*.jpg)|*.jpg|PNG picture (*.png)|*.png|WebP picture (*.webp)|*.webp",
+                Filter = $"{Texts.Of(Texts.JpegPicture)} (*.jpg)|*.jpg|{Texts.Of(Texts.PngPicture)} (*.png)|*.png|{Texts.Of(Texts.WebpPicture)} (*.webp)|*.webp",
                 FilterIndex = format == "png" ? 2 : format == "webp" ? 3 : 1,
                 FileName = GrabLogic.FileName(DateTime.Now, name, format),
                 InitialDirectory = GrabLogic.StartFolder(o.LastFolder, o.FirstFolder, pictures, Directory.Exists),
@@ -364,18 +374,24 @@ namespace Fanum.Engine
                 string saved = AskAndSave(image, name, o);
                 if (saved != null) Note(Texts.Of(Texts.Saved, Path.GetFileName(saved)), null);
             }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Runtime.InteropServices.ExternalException)
+            catch (Exception ex) when (IsSaveError(ex))
             {
                 _log($"Screen grabber: save failed: {ex.Message}");
-                Note(Texts.Of(Texts.GrabFailed), null);
+                Note(Texts.Of(Texts.CouldNotSave), null);
             }
         }
+
+        // A full disk, a folder that is read-only or gone, or GDI+ that cannot write the file.
+        private static bool IsSaveError(Exception ex) =>
+            ex is IOException || ex is UnauthorizedAccessException || ex is System.Runtime.InteropServices.ExternalException;
 
         /// <summary>Copies a grab taken earlier as a lossless PNG.</summary>
         public void CopyUncompressed(Bitmap image) =>
             Note(Texts.Of(CopyToClipboard(image, compress: false) ? Texts.CopiedUncompressed : Texts.ClipboardBusy), null);
 
         public static void ShowCouldNotRead(Point? at) => Note(Texts.Of(Texts.CouldNotRead), at);
+
+        public static void ShowClipboardBusy(Point? at) => Note(Texts.Of(Texts.ClipboardBusy), at);
 
         /// <summary>Roda addition (7 Dec 2026): the grabber's note at the mouse, for "Send to AI" ("Sent to Claude Code").</summary>
         public static void ShowNote(string text, Point? at = null) => Note(text, at);
