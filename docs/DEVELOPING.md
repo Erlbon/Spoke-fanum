@@ -84,7 +84,8 @@ tag is not published again.
 
 Each check keeps its pictures for 7 days: open the check on GitHub and download `pictures`.
 
-`pack.ps1` makes the release files: the zip, `part.json` and `SHA256SUMS`.
+`pack.ps1` makes the release files: the zip, a small zip whose name ends in `-net10`, `part.json` and `SHA256SUMS`. The small
+one has no .NET in it: it runs on the .NET that Roda's Spokes share.
 
 ### Without the text reader
 

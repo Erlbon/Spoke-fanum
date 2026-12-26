@@ -18,6 +18,12 @@
     <NoWarn>$(NoWarn);WFAC010;WFO0003</NoWarn>
   </PropertyGroup>
 
+  <!-- the small release file, without .NET in it: the copy Roda's Spokes share, in the DotNet folder beside Fanum's; else the one installed in Windows -->
+  <PropertyGroup Condition="'$(SelfContained)' != 'true'">
+    <AppHostDotNetSearch>AppRelative;Global</AppHostDotNetSearch>
+    <AppHostRelativeDotNet>..\DotNet</AppHostRelativeDotNet>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Fanum.Engine\Fanum.Engine.csproj" />
   </ItemGroup>

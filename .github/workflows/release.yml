@@ -57,7 +57,10 @@ jobs:
         shell: pwsh
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: ./tests/Start-Packed.ps1 -Zip "release/Spoke-Fanum-$env:VERSION-win-x64.zip" -Version $env:VERSION -Pictures "$env:RUNNER_TEMP/pictures"
+        run: |
+          foreach ($zip in "Spoke-Fanum-$env:VERSION-win-x64.zip", "Spoke-Fanum-$env:VERSION-win-x64-net10.zip") {
+            ./tests/Start-Packed.ps1 -Zip "release/$zip" -Version $env:VERSION -Pictures "$env:RUNNER_TEMP/pictures"
+          }
 
       - name: Keep the pictures
         if: always()
