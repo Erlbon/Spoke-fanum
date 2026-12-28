@@ -25,6 +25,7 @@ namespace Fanum.Engine
         internal const string Copied = "Copied";
         internal const string Save = "Save...";
         internal const string CopiedUncompressed = "Copied uncompressed";
+        internal const string Reading = "Reading the text...";
         internal const string NoTextFound = "No text found";
         internal const string CopiedOneLine = "Copied 1 line of text";
         internal const string CopiedLines = "Copied {0} lines of text";

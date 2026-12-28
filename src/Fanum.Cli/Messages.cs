@@ -18,7 +18,7 @@ namespace Fanum.Cli
         /// <summary>Where a grab goes: "clipboard" (and the Save As box, as the options say), "picture" or "text".</summary>
         public string To { get; set; } = "clipboard";
         public GrabOptions Options { get; set; } = new GrabOptions();
-        /// <summary>The text reader's language tag, or "" for Windows' own choice.</summary>
+        /// <summary>"" for Fanum's own text reader, "windows" for Windows' own choice, or the tag of one of its readers.</summary>
         public string Language { get; set; } = "";
         /// <summary>A PNG picture an earlier "kept" gave.</summary>
         public byte[] Image { get; set; }
