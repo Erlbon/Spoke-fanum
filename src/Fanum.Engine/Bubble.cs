@@ -16,7 +16,8 @@ namespace Fanum.Engine
     {
         private readonly TextBlock _text = new TextBlock();
 
-        public Bubble(double fontSize)
+        /// <param name="above">Shown over the text, or null.</param>
+        public Bubble(double fontSize, UIElement above = null)
         {
             WindowStyle = WindowStyle.None;
             AllowsTransparency = true;
@@ -31,12 +32,15 @@ namespace Fanum.Engine
 
             _text.FontSize = fontSize;
             _text.Foreground = Brushes.White;
+            var content = new StackPanel();
+            if (above != null) content.Children.Add(above);
+            content.Children.Add(_text);
             Content = new Border
             {
                 Background = new SolidColorBrush(Color.FromRgb(0x20, 0x20, 0x20)),
                 CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(14, 6, 14, 6),
-                Child = _text
+                Child = content
             };
 
             SourceInitialized += (s, e) => Native.MakeNoActivate(new WindowInteropHelper(this).Handle, clickThrough: true);

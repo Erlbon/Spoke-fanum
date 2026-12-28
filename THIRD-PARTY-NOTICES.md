@@ -63,6 +63,18 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## SimdPaddleOCR and the PP-OCRv6 model (Apache License 2.0)
+
+Source: https://github.com/sdcb/SimdPaddleOCR (NuGet packages `Sdcb.SimdPaddleOCR` and
+`Sdcb.SimdPaddleOCR.Models.ChineseV6Small`, with `Sdcb.SimdPaddleOCR.ModelProvider` and
+`Sdcb.SimdPaddleOCR.Models.TextLineOrientation`). Copyright (c) 2026 Sdcb.PaddleOCR contributors.
+In Spoke-Fanum: `src/Fanum.Engine/GrabText.cs` reads the text in a grab with it.
+
+The packages hold models from PaddleOCR, https://github.com/PaddlePaddle/PaddleOCR: PP-OCRv6 small (finding and reading
+text) and PP-LCNet text line orientation. Copyright (c) 2016 PaddlePaddle Authors. All Rights Reserved.
+
+Both are licensed under the Apache License 2.0; its text is in `LICENSE`.
+
 ## Microsoft PowerToys (MIT)
 
 Source: https://github.com/microsoft/PowerToys, `src/modules/PowerOCR/PowerOCR/Services/ScreenCaptureService.cs`

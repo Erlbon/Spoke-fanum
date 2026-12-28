@@ -11,12 +11,12 @@
     <Nullable>disable</Nullable>
   </PropertyGroup>
 
-  <!-- The text extractor reads with Windows' own reader (Windows.Media.Ocr, a WinRT API). The usual way in is a
+  <!-- "Read as" offers Windows' own readers (Windows.Media.Ocr, a WinRT API). The usual way in is a
        Windows 10 target framework (net10.0-windows10.0.19041.0), but every program that references this project would
        have to move with it. Instead the two WinRT projection files are referenced straight from Microsoft's package:
        the build stays net10.0-windows and the program gets the two DLLs beside it.
-       Windows PE has no reader, and the projection DLL alone is 24 MB, so a build with -p:RodaPE=true (Roda's PE build)
-       or -p:FanumNoText=true leaves both out and defines FANUM_NO_TEXT (GrabText.cs then says "not available"). -->
+       The projection DLL alone is 24 MB, so a build with -p:RodaPE=true (Roda's PE build) or -p:FanumNoText=true leaves
+       all text reading out and defines FANUM_NO_TEXT (GrabText.cs then says "not available"). -->
   <PropertyGroup Condition="'$(RodaPE)'=='true' or '$(FanumNoText)'=='true'">
     <FanumNoText>true</FanumNoText>
     <DefineConstants>$(DefineConstants);FANUM_NO_TEXT</DefineConstants>
@@ -36,6 +36,11 @@
   <ItemGroup>
     <PackageReference Include="Sdcb.SimdCodecs.Png" Version="2.1.0" />
     <PackageReference Include="Sdcb.SimdCodecs.Webp" Version="2.1.0" />
+  </ItemGroup>
+  <!-- 4252A (28 Dec 2026): Fanum's own text reader and its model, 35 MB, all of it .NET code -->
+  <ItemGroup Condition="'$(FanumNoText)'!='true'">
+    <PackageReference Include="Sdcb.SimdPaddleOCR" Version="3.0.0" />
+    <PackageReference Include="Sdcb.SimdPaddleOCR.Models.ChineseV6Small" Version="1.0.0" />
   </ItemGroup>
 
 </Project>

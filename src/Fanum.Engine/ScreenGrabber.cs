@@ -396,16 +396,20 @@ namespace Fanum.Engine
         /// <summary>Roda addition (7 Dec 2026): the grabber's note at the mouse, for "Send to AI" ("Sent to Claude Code").</summary>
         public static void ShowNote(string text, Point? at = null) => Note(text, at);
 
+        /// <summary>The wait while a text is read, until it is disposed.</summary>
+        public static WaitNote ShowReading(Point? at) => new WaitNote(Texts.Of(Texts.Reading), at ?? Mouse());
+
+        private static Point Mouse()
+        {
+            Native.GetCursorPos(out var p);
+            return new Point(p.X, p.Y);
+        }
+
         // A note at the mouse for a few seconds.
         private static void Note(string text, Point? at)
         {
-            if (at == null)
-            {
-                Native.GetCursorPos(out var p);
-                at = new Point(p.X, p.Y);
-            }
             var bubble = new Bubble(14) { Text = text };
-            bubble.ShowNear(at.Value, 16, 16);
+            bubble.ShowNear(at ?? Mouse(), 16, 16);
             var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.5) };
             timer.Tick += (s, e) => { timer.Stop(); bubble.Close(); };
             timer.Start();
