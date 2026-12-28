@@ -272,6 +272,28 @@ namespace Fanum.Tests
         }
 
         [Fact]
+        public void ReadingParts_CutsSeveralScreensInARowApart()
+        {
+            Assert.Equal(new[] { new Rectangle(0, 0, 7680, 2160) }, GrabLogic.ReadingParts(new Size(7680, 2160), 2));
+            Assert.Equal(new[] { new Rectangle(0, 0, 3840, 2160), new Rectangle(3840, 0, 3840, 2160), new Rectangle(7680, 0, 3840, 2160) }, GrabLogic.ReadingParts(new Size(11520, 2160), 3));
+            Assert.Equal(new[] { new Rectangle(0, 0, 900, 4500), new Rectangle(0, 4500, 900, 4501) }, GrabLogic.ReadingParts(new Size(900, 9001), 1));
+        }
+
+        [Fact]
+        public void JoinPieces_PiecesAtTheSameHeightAreOneLineFromLeftToRight()
+        {
+            string text = GrabLogic.JoinPieces(new[]
+            {
+                ("149,00", new RectangleF(300, 12, 60, 20)),
+                ("Ørret", new RectangleF(10, 41, 50, 20)),
+                ("AErend", new RectangleF(10, 10, 60, 20)),
+                ("AEG UAEs", new RectangleF(90, 38, 90, 20)),
+            });
+            Assert.Equal("Ærend 149,00" + Environment.NewLine + "Ørret AEG UAEs", text);
+            Assert.Equal("", GrabLogic.JoinPieces(Array.Empty<(string, RectangleF)>()));
+        }
+
+        [Fact]
         public void ReaderFor_UsesTheChosenReaderOnlyWhenInstalled()
         {
             var installed = new List<string> { "en-US", "nb", "fr-FR" };
