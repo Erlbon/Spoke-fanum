@@ -41,8 +41,11 @@ Fanum then asks you where to save it.
 
 Press **Win+Shift+T** and choose an area. Fanum copies the text in it to the clipboard.
 
-The text reader is a part of Windows. It works on your PC, without the internet, in the languages that have a reader
-installed in Windows.
+Fanum reads the text on your PC, without the internet. You do not choose a language: it knows Latin letters (with æ, ø, å,
+ä, ß, é and ñ), Chinese and Japanese. A large area takes some seconds.
+
+For another alphabet, such as Greek or Russian, use one of Windows' own readers: choose it under **Read as** in the camera
+menu. They are also worth a try when a file path comes out without its backslashes.
 
 ## For developers
 
@@ -50,5 +53,6 @@ The build, the releases, and the messages between Roda and Fanum are in [docs/DE
 
 ## Licence
 
-Apache License 2.0, see [LICENSE](LICENSE). Fanum uses code from Captura and Microsoft PowerToys (both MIT licence), see
+Apache License 2.0, see [LICENSE](LICENSE). Fanum uses code from Captura and Microsoft PowerToys (both MIT licence), and
+reads text with SimdPaddleOCR and a PaddleOCR model (both Apache License 2.0), see
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

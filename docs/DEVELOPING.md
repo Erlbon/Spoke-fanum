@@ -42,6 +42,8 @@ with Alt, Ctrl or Ctrl+Shift) and Win+Shift+S. A key only tells Roda. Roda answe
 | `readers` | | Asks for the text readers again |
 | `texts` | `texts`: English to the user's language | The words Fanum shows from now on |
 
+`language`: empty for Fanum's own reader, `windows` for Windows' own choice among its readers, or the `tag` of one of them.
+
 `options`: `after` (`saveAndCopy`, `saveOnly`, `copyOnly`), `delaySeconds`, `includePointer`, `format` (`jpg`, `png`,
 `webp`), `lastFolder`, `firstFolder`, `saveFolder` (save there without asking).
 
@@ -53,7 +55,7 @@ with Alt, Ctrl or Ctrl+Shift) and Win+Shift+S. A key only tells Roda. Roda answe
 | `kept` | `image` | The picture, after `panel` said yes |
 | `picture` | `image`, `small` (fewer colours, for the clipboard), `title`, `window`, `mouse` | A `grab` to `picture` |
 | `folder` | `folder` | A grab was saved there |
-| `readers` | `readers`: `available`, `windows` (Windows' own choice), `list` of `tag` and `name` | The answer to `readers` |
+| `readers` | `readers`: `available`, and Windows' readers: `windows` (its own choice), `list` of `tag` and `name` | The answer to `readers` |
 
 ### The words Fanum shows
 
@@ -87,10 +89,15 @@ Each check keeps its pictures for 7 days: open the check on GitHub and download 
 `pack.ps1` makes the release files: the zip, a small zip whose name ends in `-net10`, `part.json` and `SHA256SUMS`. The small
 one has no .NET in it: it runs on the .NET that Roda's Spokes share.
 
-### Without the text reader
+### The text readers
 
-`-p:FanumNoText=true` (or Roda's `-p:RodaPE=true`) leaves out the text reader and its two WinRT DLLs (about 24 MB).
-`GrabText.Available` is then false. Roda's build for Windows PE uses this, because Windows PE has no text reader.
+Fanum reads with PaddleOCR's PP-OCRv6 small model, run by `Sdcb.SimdPaddleOCR` (about 35 MB, all .NET). A read takes some
+hundred MB of memory. Fanum loads the model for each read and gives the memory back afterwards, since it runs as long as Roda.
+
+Windows' readers need two WinRT DLLs (about 24 MB).
+
+`-p:FanumNoText=true` (or Roda's `-p:RodaPE=true`, the build for Windows PE) leaves both out. `GrabText.Available` is then
+false.
 
 ## Where the code came from
 

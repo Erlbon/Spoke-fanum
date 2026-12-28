@@ -110,7 +110,8 @@ namespace Fanum.Cli
             using var copy = new Bitmap(picture);
             try
             {
-                string text = await GrabText.Read(copy, language);
+                string text;
+                using (ScreenGrabber.ShowReading(noteAt)) text = await GrabText.Read(copy, language);
                 if (!string.IsNullOrWhiteSpace(text))
                 {
                     try

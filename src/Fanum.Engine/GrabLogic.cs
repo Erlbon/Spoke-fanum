@@ -10,6 +10,7 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Fanum.Engine
 {
@@ -179,9 +180,9 @@ namespace Fanum.Engine
         }
 
         /// <summary>
-        /// Text extractor (9 Dec 2026): how much a grab is scaled before Windows reads its text. Small grabs are
-        /// enlarged (Windows' reader misses small print; PowerToys Text Extractor enlarges too), up to 2x, and a
-        /// grab larger than the reader takes (<paramref name="maxSide"/>, OcrEngine.MaxImageDimension) is shrunk.
+        /// Text extractor (9 Dec 2026): how much a grab is scaled before its text is read. Small grabs are enlarged
+        /// (the readers miss small print; PowerToys Text Extractor enlarges too), up to 2x, and a grab larger than the
+        /// reader takes (<paramref name="maxSide"/>; for Windows' readers OcrEngine.MaxImageDimension) is shrunk.
         /// </summary>
         public static double OcrScale(Size picture, int maxSide)
         {
@@ -215,8 +216,45 @@ namespace Fanum.Engine
         }
 
         /// <summary>
-        /// "Read as" (9 Dec 2026): the reader to use: the chosen language's tag as Windows writes it when that reader is
-        /// installed, else "" (Windows' own choice). A chosen reader that was removed from Windows falls back quietly.
+        /// The parts a picture is read in by Fanum's own reader (4252A). It looks for lines in a picture of at most 4000
+        /// pixels a side, and finds none when small print shrinks to less than half. A longer picture is several screens
+        /// in a row, so it is cut into as many parts as there are screens, or more when that is still too long.
+        /// </summary>
+        public static List<Rectangle> ReadingParts(Size picture, int screens)
+        {
+            const int longest = 8000;
+            bool wide = picture.Width >= picture.Height;
+            int length = Math.Max(picture.Width, picture.Height);
+            int count = length <= longest ? 1 : Math.Max(screens, (length + longest - 1) / longest);
+            return Enumerable.Range(0, count).Select(i =>
+            {
+                int from = length * i / count, to = length * (i + 1) / count;
+                return wide ? new Rectangle(from, 0, to - from, picture.Height) : new Rectangle(0, from, picture.Width, to - from);
+            }).ToList();
+        }
+
+        /// <summary>
+        /// The pieces of text Fanum's own reader found (4252A), made into the text that is copied: pieces at the same
+        /// height are one line, from left to right.
+        /// </summary>
+        public static string JoinPieces(IEnumerable<(string Text, RectangleF Box)> pieces)
+        {
+            var lines = new List<List<(string Text, RectangleF Box)>>();
+            foreach (var piece in pieces.OrderBy(p => Middle(p.Box)))
+            {
+                var line = lines.LastOrDefault();
+                if (line != null && Middle(piece.Box) - line.Average(p => Middle(p.Box)) < piece.Box.Height / 2) line.Add(piece);
+                else lines.Add(new List<(string Text, RectangleF Box)> { piece });
+            }
+            string text = JoinOcrLines(lines.Select(line => line.OrderBy(p => p.Box.Left).Select(p => p.Text)), withoutSpaces: false);
+            return Regex.Replace(text, @"\bAE(?=[a-zæøå])", "Æ");   // the model writes the capital Æ as two letters
+
+            static float Middle(RectangleF box) => box.Top + box.Height / 2;
+        }
+
+        /// <summary>
+        /// "Read as" (9 Dec 2026): the chosen language's tag as Windows writes it when Windows has that reader, else ""
+        /// (Fanum's own reader). A chosen reader that was removed from Windows falls back quietly.
         /// </summary>
         public static string ReaderFor(string chosen, IList<string> installed)
         {
