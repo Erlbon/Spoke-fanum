@@ -43,6 +43,7 @@ namespace Fanum.Engine
             Background = Brushes.Transparent;
             ResizeMode = ResizeMode.NoResize;
             ShowInTaskbar = false;
+            FontFamily = RodaFonts.Text;
             ShowActivated = false;
             Topmost = true;
             SizeToContent = SizeToContent.WidthAndHeight;
