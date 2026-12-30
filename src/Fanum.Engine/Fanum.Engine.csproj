@@ -43,4 +43,6 @@
     <PackageReference Include="Sdcb.SimdPaddleOCR.Models.ChineseV6Small" Version="1.0.0" />
   </ItemGroup>
 
+  <Import Project="..\..\Roda-Look\Roda-Look.props" />
+
 </Project>
