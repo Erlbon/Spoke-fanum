@@ -66,6 +66,7 @@ All texts are in `Texts.cs`, in English. Fanum sends them to Roda in `ready`, an
 ## Build and test
 
 ```powershell
+git submodule update --init   # Roda-Look, the box Roda and its Spokes share
 dotnet build Spoke-Fanum.slnx -p:Platform=x64
 dotnet test  Spoke-Fanum.slnx -p:Platform=x64
 ```

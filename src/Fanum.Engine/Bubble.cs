@@ -9,6 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
+using Roda.Common;
 
 namespace Fanum.Engine
 {
@@ -35,10 +36,10 @@ namespace Fanum.Engine
             var content = new StackPanel();
             if (above != null) content.Children.Add(above);
             content.Children.Add(_text);
-            Content = new Border
+            Content = new DecoBorder
             {
                 Background = new SolidColorBrush(Color.FromRgb(0x20, 0x20, 0x20)),
-                CornerRadius = new CornerRadius(8),
+                CornerRadius = new CornerRadius(6),
                 Padding = new Thickness(14, 6, 14, 6),
                 Child = content
             };
