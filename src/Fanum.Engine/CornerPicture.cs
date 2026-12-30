@@ -12,6 +12,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using Roda.Common;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
@@ -101,12 +102,12 @@ namespace Fanum.Engine
             });
             stack.Children.Add(row);
 
-            Content = new Border
+            Content = new DecoBorder
             {
                 Background = new SolidColorBrush(Color.FromArgb(0xEE, 0x1D, 0x27, 0x40)),
                 BorderBrush = new SolidColorBrush(Color.FromRgb(0x3A, 0x47, 0x63)),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(8),
+                CornerRadius = new CornerRadius(6),
                 Padding = new Thickness(10),
                 Child = stack
             };
