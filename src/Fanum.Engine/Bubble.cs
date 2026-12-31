@@ -7,6 +7,7 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Interop;
 using System.Windows.Media;
 using Roda.Common;
@@ -25,6 +26,8 @@ namespace Fanum.Engine
             Background = Brushes.Transparent;
             ResizeMode = ResizeMode.NoResize;
             ShowInTaskbar = false;
+            FontFamily = RodaFonts.Text;
+            Typography.SetNumeralAlignment(this, FontNumeralAlignment.Tabular);   // a running clock keeps its width
             ShowActivated = false;
             Topmost = true;
             Focusable = false;

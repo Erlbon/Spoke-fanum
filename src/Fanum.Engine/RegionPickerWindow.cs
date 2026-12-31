@@ -13,11 +13,13 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using Roda.Common;
 using DPoint = System.Drawing.Point;
 using DRect = System.Drawing.Rectangle;
 
@@ -50,6 +52,8 @@ namespace Fanum.Engine
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.NoResize;
             ShowInTaskbar = false;
+            FontFamily = RodaFonts.Text;
+            Typography.SetNumeralAlignment(this, FontNumeralAlignment.Tabular);   // the size stands still while the frame is drawn
             Topmost = true;
             Cursor = Cursors.Cross;
             Title = "Roda screen grabber";
