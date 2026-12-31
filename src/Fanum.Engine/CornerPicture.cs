@@ -65,12 +65,10 @@ namespace Fanum.Engine
                 Content = Texts.Of(Texts.Save),
                 Padding = new Thickness(10, 2, 10, 2),
                 Margin = new Thickness(12, 0, 0, 0),
-                Foreground = new SolidColorBrush(Color.FromRgb(0xE0, 0xA4, 0x3A)),
-                Background = Brushes.Transparent,
-                BorderBrush = new SolidColorBrush(Color.FromRgb(0xE0, 0xA4, 0x3A)),
-                Cursor = Cursors.Hand,
-                Focusable = false
+                Focusable = false,
+                Resources = Buttons()
             };
+            save.SetResourceReference(StyleProperty, "RodaButtonHot");
             save.Click += (s, e) =>
             {
                 IsSaving = true;
@@ -118,6 +116,18 @@ namespace Fanum.Engine
             MouseLeave += (s, e) => { _timer.Stop(); _timer.Start(); };
             Closed += (s, e) => _timer.Stop();
             SourceInitialized += (s, e) => Native.MakeNoActivate(new WindowInteropHelper(this).Handle, clickThrough: false);
+        }
+
+        /// <summary>Roda-Look's buttons in the colours of this small dark window.</summary>
+        private static ResourceDictionary Buttons()
+        {
+            static Brush Plain(byte r, byte g, byte b) => new SolidColorBrush(Color.FromRgb(r, g, b));
+            return new ResourceDictionary
+            {
+                MergedDictionaries = { new ResourceDictionary { Source = new Uri("/Fanum.Engine;component/Roda-Look/Buttons.xaml", UriKind.Relative) } },
+                ["RodaBarText"] = Brushes.White, ["RodaBarLine"] = Plain(0x3A, 0x47, 0x63), ["RodaBarAmber"] = Plain(0xE0, 0xA4, 0x3A), ["RodaAccent"] = Plain(0xE0, 0xA4, 0x3A),
+                ["RodaBarRise"] = Plain(0x26, 0x32, 0x50), ["MenuHeaderButtonRaised"] = Plain(0x36, 0x41, 0x5C), ["MenuHeaderButtonSunken"] = Plain(0x1B, 0x22, 0x32)
+            };
         }
 
         /// <summary>Shows it in the bottom-right corner of the work area of the screen the mouse is on.</summary>
